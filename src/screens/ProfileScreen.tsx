@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { Icon, IconName } from '../components/icons';
 import { Avatar, Card, SectionTitle, useStyles } from '../components/ui';
@@ -47,7 +47,11 @@ export function ProfileScreen({ onReplay }: { onReplay?: () => void }) {
           <Row icon="replay" title="Restart demo trips" value="Replays every mock order" onPress={onReplay} styles={s} t={t} last />
         )}
       </Card>
-      <Text style={s.version}>RiderLiveTracking 0.0.1 · demo build</Text>
+      <View style={s.brand}>
+        <Image source={require('../../assets/logo-mark.png')} style={s.brandLogo} accessibilityIgnoresInvertColors />
+        <Text style={s.brandName}>Arrivo</Text>
+        <Text style={s.version}>Your order, arriving live · v0.0.1</Text>
+      </View>
     </ScrollView>
   );
 }
@@ -108,5 +112,8 @@ const makeStyles = (t: Palette) =>
     rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line },
     rowTitle: { fontSize: 14, fontWeight: '700', color: t.text },
     pressed: { opacity: 0.7 },
-    version: { marginTop: 24, textAlign: 'center', fontSize: 11, color: t.faint },
+    brand: { marginTop: 28, alignItems: 'center' },
+    brandLogo: { width: 44, height: 44 },
+    brandName: { marginTop: 8, fontSize: 15, fontWeight: '800', color: t.ink },
+    version: { marginTop: 2, textAlign: 'center', fontSize: 11, color: t.faint },
   });

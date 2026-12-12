@@ -55,7 +55,7 @@ export interface OrderSnapshot {
   placedAt?: string; // ISO date-time
   pickedAt?: string; // ISO date-time
   deliveredAt?: string; // ISO date-time, set by the server when status becomes DELIVERED
-  /** Distance the rider actually covered, for the delivered summary. */
+  /** Store → door road distance (known at dispatch), for the delivered summary. */
   tripDistanceKm?: number;
   storeName?: string;
   destination: LatLng;

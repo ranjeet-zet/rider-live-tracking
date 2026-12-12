@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F04E78"/>
+      <stop offset="1" stop-color="#FF8A5C"/>
+    </linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#8A1438" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- route: start ring + dotted trail into the pin -->
+  <path d="M250 800 Q 380 640 520 760" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="34" stroke-linecap="round" stroke-dasharray="0 68"/>
+  <circle cx="232" cy="818" r="44" fill="none" stroke="#FFFFFF" stroke-width="24"/>
+  <!-- destination pin -->
+  <g filter="url(#sh)">
+    <path d="M600 840 C 515 735 410 615 410 455 A 190 190 0 1 1 790 455 C 790 615 685 735 600 840 Z" fill="#FFFFFF"/>
+  </g>
+  <circle cx="600" cy="455" r="82" fill="#F04E78"/>
+  <circle cx="600" cy="455" r="34" fill="#FFFFFF"/>
+</svg>

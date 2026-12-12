@@ -1,10 +1,14 @@
-# Live Rider Tracking: customer app (bare React Native CLI 0.76, TypeScript)
+<p align="center"><img src="assets/logo-mark.png" width="96" alt="Arrivo logo"></p>
 
-A customer app for "watch your rider coming to you". It covers the order list, live tracking and the delivered state, with a real-time data layer built to survive bad mobile networks. The backend is mocked, so it runs with **no keys and no setup**.
+# Arrivo: your order, arriving live
+
+**A customer live-tracking app in bare React Native CLI 0.76 and TypeScript.**
+
+Arrivo is a customer app for "watch your rider coming to you". It covers the order list, live tracking and the delivered state, with a real-time data layer built to survive bad mobile networks. The backend is mocked, so it runs with **no keys and no setup**.
 
 ![Screens: home, orders, live tracking, delivered, dark mode](docs/screens.png)
 
-▶ **[Demo video (110 s, full trip)](docs/demo.mp4)**: the home screen, sliding into live tracking, the rider's dead zone and back-fill, auto-zoom as the rider arrives, then the delivered state with confetti.
+▶ **[Demo video (2 min 14 s, full trip)](docs/demo.mp4)**: the home screen, sliding into live tracking, the rider's dead zone and back-fill, auto-zoom as the rider arrives, then the delivered state with confetti.
 
 ## Product thinking: tracking for a last-mile platform
 
@@ -115,7 +119,16 @@ const state = useDataWarehouse(orderId, {
 });
 ```
 
-Mock timings (sped up): riders ping every 2s. Order #12345 is the stress-test trip: a 32-second rider dead zone from tick 10, then one customer socket drop at tick 32, delivered after about 95s. #12346 is a clean trip, and #12347 leaves the store after about 24s.
+Mock orders run in real time (a GPS fix every 2 s at about 22 km/h), so "6 min" means six real minutes:
+
+| Order | State at launch | What happens |
+|---|---|---|
+| #12345 headphones (COD) | On the way, **2 min** away | The stress-test trip: the rider loses signal for 32 s, then sends the gap as one batch; the customer's socket drops once; delivered at about 2 min |
+| #12346 groceries | On the way, **6 min** away | A clean trip |
+| #12348 grooming | On the way, **10 min** away | A longer trip from Indiranagar |
+| #12347 trimmer | **Packed**, rider at the store | Leaves the store after 2 min, then live tracking starts |
+| #12349 charger (COD) | **Preparing** | Packed after 2.5 min, rider leaves after 5 |
+| #12340, #12301, #12288, #12270 | **Delivered** | History from today, yesterday and last week |
 
 ## Honest copy (`src/screens/trackingCopy.ts`, unit-tested)
 - "Arriving now" appears only when the rider is within 150 m, not just because the ETA ran out. When the ETA has passed but the rider isn't there yet, it says "Arriving shortly".

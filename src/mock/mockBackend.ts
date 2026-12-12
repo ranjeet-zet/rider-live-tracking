@@ -24,7 +24,9 @@ import {
 } from '../types';
 
 const TICK_MS = 2000; // rider sends a GPS fix every tick (sped up for the demo)
-const POINTS_PER_KM = 12;
+// One GPS fix per tick at ~22 km/h: 2 s ticks → ~80 fixes per km. Real-time pace, so "6 min" means 6 minutes.
+const POINTS_PER_KM = 80;
+const TICKS_PER_MIN = 60000 / TICK_MS;
 const REST_FAILURE_RATE = 0.1;
 
 const CUSTOMER: LatLng = { lat: 12.9116, lng: 77.6474 }; // HSR Layout
@@ -61,8 +63,10 @@ interface Seed {
   rider: RiderDetails;
   initialStatus: OrderStatus;
   placedMinAgo: number;
-  /** PICKED orders: ticks to wait before the rider leaves the store. */
+  /** Orders not yet on the road: ticks until the rider leaves the store (NOT_READY turns PICKED halfway). */
   departAfterTicks?: number;
+  /** OUT_FOR_DELIVERY orders: the rider starts this many minutes from the door. */
+  etaMin?: number;
   /** Simulate rider dead zone + customer socket drop. */
   chaos?: boolean;
   /** History orders. */
@@ -91,6 +95,13 @@ const RIDERS: Record<string, RiderDetails> = {
     vehicleType: 'EV_SCOOTER',
     vehicleNumber: 'KA 51 EV 7781',
   },
+  vikram: {
+    name: 'Vikram R',
+    phoneMasked: '+91 96xxxxxx37',
+    callRef: '+918047000000,,5590',
+    vehicleType: 'BIKE',
+    vehicleNumber: 'KA 03 HN 5590',
+  },
   anil: { name: 'Anil P', phoneMasked: '+91 90xxxxxx55', callRef: '+918047000000,,1002', vehicleType: 'CYCLE' },
 };
 
@@ -106,7 +117,8 @@ const SEEDS: Seed[] = [
     storeName: 'Koramangala store',
     rider: RIDERS.ramesh,
     initialStatus: 'OUT_FOR_DELIVERY',
-    placedMinAgo: 9,
+    placedMinAgo: 14,
+    etaMin: 2,
     chaos: true,
   },
   {
@@ -120,7 +132,22 @@ const SEEDS: Seed[] = [
     storeName: 'BTM Layout store',
     rider: RIDERS.suresh,
     initialStatus: 'OUT_FOR_DELIVERY',
-    placedMinAgo: 6,
+    placedMinAgo: 11,
+    etaMin: 6,
+  },
+  {
+    orderId: '12348',
+    productName: 'Nivea Men Face Wash, Gillette Mach3 Blades',
+    itemsLabel: '2 items',
+    imageUrl: 'https://picsum.photos/seed/grooming/200',
+    isCod: false,
+    amount: 548,
+    store: { lat: 12.9719, lng: 77.6412 },
+    storeName: 'Indiranagar store',
+    rider: RIDERS.vikram,
+    initialStatus: 'OUT_FOR_DELIVERY',
+    placedMinAgo: 16,
+    etaMin: 10,
   },
   {
     orderId: '12347',
@@ -133,8 +160,36 @@ const SEEDS: Seed[] = [
     storeName: 'Agara store',
     rider: RIDERS.imran,
     initialStatus: 'PICKED',
-    placedMinAgo: 3,
-    departAfterTicks: 12,
+    placedMinAgo: 5,
+    departAfterTicks: 60,
+  },
+  {
+    orderId: '12349',
+    productName: 'Lenovo 65W USB-C Laptop Charger',
+    itemsLabel: '1 item',
+    imageUrl: 'https://picsum.photos/seed/charger/200',
+    isCod: true,
+    amount: 1899,
+    store: { lat: 12.9352, lng: 77.6245 },
+    storeName: 'Koramangala store',
+    rider: RIDERS.ramesh,
+    initialStatus: 'NOT_READY',
+    placedMinAgo: 1,
+    departAfterTicks: 150,
+  },
+  {
+    orderId: '12340',
+    productName: 'Mother Dairy Curd 400 g, Robusta Bananas',
+    itemsLabel: '2 items',
+    imageUrl: 'https://picsum.photos/seed/curd/200',
+    isCod: false,
+    amount: 118,
+    store: { lat: 12.9166, lng: 77.6211 },
+    storeName: 'BTM Layout store',
+    rider: RIDERS.suresh,
+    initialStatus: 'DELIVERED',
+    placedMinAgo: 52,
+    deliveredMinAgo: 38,
   },
   {
     orderId: '12301',
@@ -205,11 +260,18 @@ class OrderSimulation {
     this.route = buildRoute(seed.store, CUSTOMER, n, Number(seed.orderId) % 7);
     this.status = seed.initialStatus;
     this.placedAt = minutesAgo(seed.placedMinAgo);
-    if (seed.chaos) {
-      this.deadZone = { from: 10, to: 26 };
-      this.socketDropAt = 32;
+    if (seed.initialStatus === 'OUT_FOR_DELIVERY') {
+      // Rider is already part-way: etaMin minutes of route left (the trip to the door takes 2 ticks more).
+      const start = Math.max(0, this.route.length - 1 - Math.round((seed.etaMin ?? 3) * TICKS_PER_MIN) + 2);
+      this.moveTick = start;
+      this.pickedAt = minutesAgo(Math.max(1, Math.round(start / TICKS_PER_MIN)));
+      if (start > 0) {this.received.push({ ...this.route[start - 1], ts: Date.now() - TICK_MS, seq: start, speedKmph: 22 });}
     }
-    if (seed.initialStatus === 'OUT_FOR_DELIVERY') {this.pickedAt = minutesAgo(4);}
+    if (seed.chaos) {
+      // Relative to where the rider starts: dead zone after ~20 s, customer socket drop after ~64 s.
+      this.deadZone = { from: this.moveTick + 10, to: this.moveTick + 26 };
+      this.socketDropAt = this.moveTick + 32;
+    }
     if (seed.initialStatus === 'DELIVERED') {
       this.deliveredAt = minutesAgo(seed.deliveredMinAgo ?? 0);
       this.pickedAt = minutesAgo((seed.deliveredMinAgo ?? 0) + 8);
@@ -259,7 +321,9 @@ class OrderSimulation {
 
     // Waiting at the store.
     if (this.status !== 'OUT_FOR_DELIVERY') {
-      if (this.tick >= (this.seed.departAfterTicks ?? 0)) {
+      const depart = this.seed.departAfterTicks ?? 0;
+      if (this.status === 'NOT_READY' && this.tick >= depart / 2) {this.setStatus('PICKED');}
+      if (this.tick >= depart) {
         this.pickedAt = new Date().toISOString();
         this.setStatus('OUT_FOR_DELIVERY');
       }
@@ -318,7 +382,7 @@ class OrderSimulation {
       placedAt: this.placedAt,
       pickedAt: this.pickedAt,
       deliveredAt: this.deliveredAt,
-      tripDistanceKm: this.status === 'DELIVERED' ? km(seed.store, CUSTOMER) * 1.15 : undefined,
+      tripDistanceKm: km(seed.store, CUSTOMER) * 1.15, // store → door road distance, known at dispatch
       destination: CUSTOMER,
       deliveryAddress: ADDRESS,
       storeName: seed.storeName,

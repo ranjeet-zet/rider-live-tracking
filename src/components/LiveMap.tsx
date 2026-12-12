@@ -53,7 +53,7 @@ const MAX_AUTO_ZOOM = 17;
 const DELIVERED_ZOOM = 16.5;
 const MARKER = 48;
 // OSM tile policy: identify the app with a real User-Agent (https://operations.osmfoundation.org/policies/tiles/).
-const TILE_HEADERS = { 'User-Agent': 'RiderLiveTracking/0.0.1 (react-native demo)' };
+const TILE_HEADERS = { 'User-Agent': 'Arrivo/0.0.1 (react-native demo)' };
 const tileUrl = (z: number, x: number, y: number) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
 
 interface Pt {
