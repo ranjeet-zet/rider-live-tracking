@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo-mark.png" width="96" alt="Arrivo logo"></p>
+![Arrivo: your order, arriving live](docs/Arrivo-banner.jpg)
 
 # Arrivo: your order, arriving live
 
