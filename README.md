@@ -8,7 +8,9 @@ Arrivo is a customer app for "watch your rider coming to you". It covers the ord
 
 ![Screens: home, orders, live tracking, delivered, dark mode](docs/screens.png)
 
-▶ **[Demo video (2 min 14 s, full trip)](docs/demo.mp4)**: the home screen, sliding into live tracking, the rider's dead zone and back-fill, auto-zoom as the rider arrives, then the delivered state with confetti.
+▶ **[Demo on a real Android phone (2 min)](docs/demo-android.mp4)**: home, search, live tracking, rating a delivered order, a packed order waiting at the store, and the Orders tab.
+
+▶ **[Demo on the iOS simulator (2 min 14 s, full trip)](docs/demo.mp4)**: the home screen, sliding into live tracking, the rider's dead zone and back-fill, auto-zoom as the rider arrives, then the delivered state with confetti.
 
 ## Product thinking: tracking for a last-mile platform
 
